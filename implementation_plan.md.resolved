@@ -1,0 +1,235 @@
+# AI-Powered Threat Detection System — Desktop App
+
+A **Windows desktop application** that runs silently in the background, monitoring the system for known threats AND unknown/zero-day threats using a combination of signature-based detection, behavioral analysis, and machine learning anomaly detection. The UI is inspired by the ELK-based web dashboard from the reference repo, but runs fully offline as a native desktop app.
+
+---
+
+## Architecture Overview
+
+```
+┌──────────────────────────────────────────────────┐
+│              System Tray Agent (main.py)          │
+│  ─ Starts all monitoring threads on launch        │
+│  ─ Minimizes to tray, runs 24/7                  │
+└────────────┬─────────────────────────────────────┘
+             │
+    ┌────────┴──────────────────────────────────────┐
+    │             Monitoring Engine                  │
+    │  • NetworkMonitor   (psutil + scapy)           │
+    │  • ProcessMonitor   (psutil)                   │
+    │  • EventLogMonitor  (win32evtlog)              │
+    │  • FileSystemMonitor (watchdog)                │
+    └────────┬──────────────────────────────────────┘
+             │
+    ┌────────┴──────────────────────────────────────┐
+    │             AI Detection Engine                │
+    │  • SignatureDetector  (known threat rules)     │
+    │  • AnomalyDetector    (Isolation Forest ML)    │
+    │  • BehavioralAnalyzer (zero-day heuristics)   │
+    │  • ThreatScorer       (confidence + severity)  │
+    └────────┬──────────────────────────────────────┘
+             │
+    ┌────────┴──────────────────────────────────────┐
+    │          Alert & Storage Layer                 │
+    │  • SQLite database  (threats.db)               │
+    │  • Desktop notification (QSystemTrayIcon)      │
+    └────────┬──────────────────────────────────────┘
+             │
+    ┌────────┴──────────────────────────────────────┐
+    │              Dashboard UI (PyQt6)              │
+    │  • Live threat feed table                      │
+    │  • Charts (matplotlib embedded)                │
+    │  • Network / process views                     │
+    │  • Settings panel                              │
+    └───────────────────────────────────────────────┘
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| UI Framework | **PyQt6** |
+| Charting | **matplotlib** (embedded in PyQt6) |
+| System Monitoring | **psutil**, **watchdog** |
+| Network Monitoring | **psutil** (connections), **scapy** (optional deep inspection) |
+| Windows Event Logs | **pywin32** (`win32evtlog`) |
+| ML Anomaly Detection | **scikit-learn** (Isolation Forest, One-Class SVM) + behavioral sequence analysis |
+| Database | **SQLite3** (built-in Python) |
+| Notifications | **PyQt6 QSystemTrayIcon** |
+| Auto-start | **Windows Registry** via `winreg` |
+
+---
+
+## Proposed Changes (New Files)
+
+### Project Root: `c:\Users\ASUS\OneDrive\Desktop\ai threat\`
+
+---
+
+### Core Application
+
+#### [NEW] main.py
+Entry point. Creates the QApplication, initializes the system tray icon, starts all monitoring threads, and launches the dashboard window.
+
+#### [NEW] requirements.txt
+All Python dependencies: `PyQt6`, `psutil`, `scikit-learn`, `numpy`, `matplotlib`, `watchdog`, `pywin32`, `pyqtgraph`.
+
+#### [NEW] setup.py / install.bat
+Convenience script to install all dependencies via pip.
+
+---
+
+### Monitoring Engine
+
+#### [NEW] monitors/network_monitor.py
+Uses `psutil.net_connections()` to track active network connections. Detects:
+- New outbound connections to suspicious IPs/ports
+- Port scanning behavior (rapid connection attempts)
+- High volume traffic anomalies
+
+#### [NEW] monitors/process_monitor.py
+Uses `psutil` to enumerate running processes. Detects:
+- New processes spawned from unusual parents
+- Processes with suspicious names / high CPU spikes
+- Processes accessing sensitive directories
+
+#### [NEW] monitors/event_log_monitor.py
+Uses `win32evtlog` to tail Windows Security/System/Application event logs. Detects:
+- Failed login attempts (Event ID 4625)
+- Privilege escalation attempts (Event ID 4672)
+- Security policy changes
+
+#### [NEW] monitors/filesystem_monitor.py
+Uses `watchdog` to monitor file system changes. Detects:
+- Modifications to critical system files
+- Mass file operations (potential ransomware)
+- New executables dropped in temp directories
+
+---
+
+### AI Detection Engine
+
+#### [NEW] detection/signature_detector.py
+Maintains a JSON rule set for known threat signatures (brute force patterns, SQLi strings, malware hashes). Fast pattern matching against collected data.
+
+#### [NEW] detection/anomaly_detector.py
+Uses **Isolation Forest** + **One-Class SVM** from scikit-learn. Builds a multi-dimensional behavioral baseline (CPU, memory, network connections, file ops, process count) over the first run window, then detects statistical anomalies in real-time. This is the **zero-day / unknown threat** engine — requires NO signatures, flags any behavior that statistically deviates from the learned normal baseline. Model is retrained periodically to adapt to evolving system behavior.
+
+#### [NEW] detection/behavioral_analyzer.py
+Heuristic rule engine. Chains events across modules to detect complex multi-stage attack patterns (e.g., failed logins → new process spawn → outbound connection = likely intrusion chain). Also implements **sequence-based anomaly detection** — tracks event sequences and flags sequences never seen in the normal baseline (catches novel zero-day exploits that produce unusual event chains).
+
+#### [NEW] detection/threat_scorer.py
+Aggregates signals from all detectors. Assigns:
+- `confidence` (0–100%)
+- `severity` (Low / Medium / High / Critical)
+- `threat_type` (brute_force / zero_day / ransomware / etc.)
+
+#### [NEW] detection/signatures.json
+Threat signature rule definitions used by the signature detector.
+
+#### [NEW] detection/signatures.json
+Threat signature rule definitions used by the signature detector.
+
+---
+
+### Prevention Engine *(New Module)*
+
+#### [NEW] prevention/prevention_engine.py
+Central coordinator for all automated preventive actions. Triggered by `ThreatScorer` when severity ≥ High. Actions are logged and reversible. Each action requires user confirmation (or can be set to auto-mode in Settings).
+
+#### [NEW] prevention/network_blocker.py
+Blocks malicious IP addresses using Windows Firewall rules via `netsh advfirewall` commands:
+- Adds inbound/outbound block rules for flagged IPs
+- Terminates active suspicious connections
+- Maintains a blocked-IP whitelist to avoid false-positive blocks
+
+#### [NEW] prevention/process_killer.py
+Terminates identified malicious processes using `psutil.Process.terminate()` / `kill()`. Before killing, dumps process memory map and open file handles for forensic logging.
+
+#### [NEW] prevention/file_quarantine.py
+Moves suspicious files to an encrypted quarantine folder (`quarantine/`) instead of deleting them outright, preserving forensic evidence. Files can be restored from the Settings panel.
+
+#### [NEW] prevention/account_protector.py
+Responds to brute-force or privilege escalation events:
+- Locks the targeted local user account via `net user <username> /active:no`
+- Forces log-off active suspicious sessions
+- Restores accounts from the Settings panel
+
+#### [NEW] prevention/actions_log.py
+SQLite table tracking every preventive action taken: timestamp, action type, target, outcome, and whether it was automated or manually approved.
+
+---
+
+### Storage & Alerts
+
+#### [NEW] storage/database.py
+SQLite3 wrapper. Creates and manages `threats.db`. Schema: `threats(id, timestamp, threat_type, severity, confidence, source, description, recommendation)`.
+
+#### [NEW] alerts/notifier.py
+Wraps `QSystemTrayIcon` to deliver desktop balloon notifications for High/Critical threats.
+
+---
+
+### Dashboard UI
+
+#### [NEW] ui/main_window.py
+Main `QMainWindow`. Tabbed layout:
+1. **Live Threat Feed** — sortable QTableWidget with real-time threat rows
+2. **Statistics** — embedded matplotlib charts (threat timeline, severity pie chart)
+3. **Network** — live active connections table
+4. **Processes** — running process list with risk indicators
+5. **Prevention** — view blocked IPs, quarantined files, locked accounts with restore controls
+6. **Settings** — toggles for monitors, auto-start, notification thresholds, auto-prevention mode
+
+#### [NEW] ui/threat_feed_widget.py
+Live-updating table widget. Color-coded rows by severity (red=Critical, orange=High, yellow=Medium, blue=Low).
+
+#### [NEW] ui/charts_widget.py
+Matplotlib FigureCanvas embedded in PyQt6. Displays:
+- Threat count over time (line chart)
+- Threat type distribution (pie chart)
+- Severity breakdown (bar chart)
+
+#### [NEW] ui/network_widget.py
+Shows current `psutil.net_connections()` in a table with columns: PID, Local Address, Remote Address, State, Risk Score.
+
+#### [NEW] ui/process_widget.py
+Running processes table with CPU%, memory%, and risk flag.
+
+#### [NEW] ui/settings_widget.py
+Settings panel: enable/disable individual monitors, set notification threshold, configure auto-start.
+
+#### [NEW] ui/styles.qss
+Dark cybersecurity-themed Qt stylesheet (dark navy background, green/red/cyan accents).
+
+---
+
+### Utilities
+
+#### [NEW] utils/auto_start.py
+Reads/writes the Windows registry `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` to enable/disable auto-start on login.
+
+#### [NEW] utils/logger.py
+Centralized Python logging configuration.
+
+#### [NEW] assets/icon.png
+Application shield icon for system tray and window.
+
+---
+
+## Verification Plan
+
+### Automated
+1. **Install dependencies**: Run `pip install -r requirements.txt`
+2. **Launch app**: Run `python main.py`
+3. **Check tray icon**: The shield icon should appear in the Windows system tray
+4. **UI opens**: Double-clicking tray icon opens the dashboard
+5. **Threat simulation**: Run `python tests/simulate_threat.py` (a test script that generates a fake threat event) and confirm it appears in the Live Threat Feed
+
+### Manual Verification
+1. After launching, minimize to tray and confirm monitoring continues (watch CPU/memory in Task Manager)
+2. Trigger failed SSH logins on WSL or RDP — verify brute force detection alert fires
+3. Create a file in `%TEMP%` directory — verify filesystem monitor picks it up
+4. Check `threats.db` SQLite file is created and populated with detected events

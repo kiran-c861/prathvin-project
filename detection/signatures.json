@@ -1,0 +1,142 @@
+{
+    "network": [
+        {
+            "pattern": "4444",
+            "description": "Metasploit default port (common backdoor)",
+            "severity": "Critical",
+            "threat_type": "malware_c2"
+        },
+        {
+            "pattern": "1337",
+            "description": "Known hacker port",
+            "severity": "High",
+            "threat_type": "suspicious_port"
+        },
+        {
+            "pattern": "31337",
+            "description": "Elite hacker backdoor port",
+            "severity": "High",
+            "threat_type": "suspicious_port"
+        },
+        {
+            "pattern": "9999",
+            "description": "Common RAT port",
+            "severity": "High",
+            "threat_type": "remote_access_trojan"
+        },
+        {
+            "pattern": "6667",
+            "description": "IRC bot command channel",
+            "severity": "High",
+            "threat_type": "botnet"
+        }
+    ],
+    "process": [
+        {
+            "pattern": "mimikatz",
+            "description": "Credential harvesting tool",
+            "severity": "Critical",
+            "threat_type": "credential_theft"
+        },
+        {
+            "pattern": "netcat",
+            "description": "Network backdoor tool",
+            "severity": "Critical",
+            "threat_type": "backdoor"
+        },
+        {
+            "pattern": "nc.exe",
+            "description": "Netcat executable",
+            "severity": "Critical",
+            "threat_type": "backdoor"
+        },
+        {
+            "pattern": "procdump",
+            "description": "Memory dump / credential extraction",
+            "severity": "High",
+            "threat_type": "credential_theft"
+        },
+        {
+            "pattern": "psexec",
+            "description": "Remote execution — lateral movement",
+            "severity": "High",
+            "threat_type": "lateral_movement"
+        },
+        {
+            "pattern": "meterpreter",
+            "description": "Metasploit payload active",
+            "severity": "Critical",
+            "threat_type": "malware"
+        },
+        {
+            "pattern": "cobaltstrike",
+            "description": "C2 framework implant detected",
+            "severity": "Critical",
+            "threat_type": "malware_c2"
+        },
+        {
+            "pattern": "lazagne",
+            "description": "Password recovery tool",
+            "severity": "Critical",
+            "threat_type": "credential_theft"
+        },
+        {
+            "pattern": "wmiexec",
+            "description": "WMI-based remote execution",
+            "severity": "High",
+            "threat_type": "lateral_movement"
+        }
+    ],
+    "event_log": [
+        {
+            "event_id": 1102,
+            "description": "Security audit log cleared — attacker covering tracks",
+            "severity": "Critical",
+            "threat_type": "defense_evasion"
+        },
+        {
+            "event_id": 4697,
+            "description": "Suspicious service installed for persistence",
+            "severity": "High",
+            "threat_type": "persistence"
+        },
+        {
+            "event_id": 7045,
+            "description": "New system service installed",
+            "severity": "High",
+            "threat_type": "persistence"
+        }
+    ],
+    "filesystem": [
+        {
+            "pattern": "\\.crypted$",
+            "description": "Ransomware encrypted extension",
+            "severity": "Critical",
+            "threat_type": "ransomware"
+        },
+        {
+            "pattern": "\\.locked$",
+            "description": "Ransomware encrypted extension",
+            "severity": "Critical",
+            "threat_type": "ransomware"
+        },
+        {
+            "pattern": "DECRYPT",
+            "description": "Ransomware ransom note detected",
+            "severity": "Critical",
+            "threat_type": "ransomware"
+        },
+        {
+            "pattern": "HOW_TO",
+            "description": "Ransomware ransom note detected",
+            "severity": "Critical",
+            "threat_type": "ransomware"
+        },
+        {
+            "pattern": "README_FILES",
+            "description": "Ransomware ransom note detected",
+            "severity": "Critical",
+            "threat_type": "ransomware"
+        }
+    ]
+}

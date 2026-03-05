@@ -1,0 +1,8 @@
+PyQt6>=6.4.0
+psutil>=5.9.0
+scikit-learn>=1.2.0
+numpy>=1.23.0
+matplotlib>=3.6.0
+watchdog>=3.0.0
+pywin32>=305
+joblib>=1.2.0
